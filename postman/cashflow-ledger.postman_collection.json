@@ -1,0 +1,193 @@
+{
+  "info": {
+    "name": "cashflow-ledger",
+    "description": "Requests for the read-only ledger API (api.py). Start the API first: python api.py. The variable baseUrl points to it.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8765" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('service reports ok and a row count', function () {",
+              "    var body = pm.response.json();",
+              "    pm.expect(body.status).to.eql('ok');",
+              "    pm.expect(body.rows).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Transactions: bounty rows of at least 300",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('every row is a bounty of 300 or more', function () {",
+              "    pm.response.json().items.forEach(function (row) {",
+              "        pm.expect(row.source).to.eql('bounty');",
+              "        pm.expect(Math.abs(row.delta)).to.be.at.least(300);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/transactions?source=bounty&min_abs=300&limit=20" }
+    },
+    {
+      "name": "Transactions: one game day, second page",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('paging values are echoed', function () {",
+              "    var body = pm.response.json();",
+              "    pm.expect(body.limit).to.eql(10);",
+              "    pm.expect(body.offset).to.eql(10);",
+              "    pm.expect(body.items.length).to.be.at.most(10);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/transactions?day=1329&limit=10&offset=10" }
+    },
+    {
+      "name": "Transaction by id",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('the row has the requested id', function () { pm.expect(pm.response.json().id).to.eql(868); });"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/transactions/868" }
+    },
+    {
+      "name": "Summary per source",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('net equals money in minus money out', function () {",
+              "    pm.response.json().items.forEach(function (row) {",
+              "        pm.expect(row.net).to.eql(row.money_in - row.money_out);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/summary/sources" }
+    },
+    {
+      "name": "Summary per game day",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('at least one day is returned', function () { pm.expect(pm.response.json().items.length).to.be.above(0); });"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/summary/days" }
+    },
+    {
+      "name": "Balance breaks: unexplained only",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('only unexplained breaks are returned', function () {",
+              "    pm.response.json().items.forEach(function (row) {",
+              "        pm.expect(row.likely_cause).to.eql('unexplained');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/balance-breaks?cause=unexplained" }
+    },
+    {
+      "name": "Error: limit is not a number (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('the error names the parameter', function () { pm.expect(pm.response.json().error).to.include('limit'); });"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/transactions?limit=abc" }
+    },
+    {
+      "name": "Error: unknown id (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 404', function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "GET", "url": "{{baseUrl}}/transactions/999999999" }
+    },
+    {
+      "name": "Error: write attempt (405)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 405', function () { pm.response.to.have.status(405); });",
+              "pm.test('the Allow header says GET', function () { pm.expect(pm.response.headers.get('Allow')).to.eql('GET'); });"
+            ]
+          }
+        }
+      ],
+      "request": { "method": "POST", "url": "{{baseUrl}}/transactions" }
+    }
+  ]
+}

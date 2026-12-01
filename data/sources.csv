@@ -1,0 +1,16 @@
+source,label,kind
+bills,Taxes and fees,expense
+bounty,Police bounties,income
+chrome,Cyberware upkeep,expense
+jobs,Job and gig rewards,income
+loot,Looted cash,income
+materials,Crafting materials,expense
+medical,Medical supplies and care,expense
+other,Untagged change,mixed
+ripperdoc,Cyberware clinic,expense
+transfer,Bank deposit or withdrawal,internal
+vehicle,Vehicles and transport,expense
+vendor,Shops and vending machines,mixed
+heartbeat,Sign of life every 5 minutes,technical
+statement,Daily statement line,technical
+scene,Balance swapped during a cutscene,technical
